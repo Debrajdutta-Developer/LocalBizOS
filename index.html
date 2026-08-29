@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0f14" />
+  <meta name="description" content="LocalBizOS — a premium, mobile-first website and enquiry system for local businesses." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>LocalBizOS Demo</title>
+</head>
+<body>
+  <header class="nav shell">
+    <a class="brand" href="#top" aria-label="LocalBizOS home">LocalBiz<span>OS</span></a>
+    <nav>
+      <a href="#services" data-i18n="navServices">Services</a>
+      <a href="#reviews" data-i18n="navReviews">Reviews</a>
+      <a href="#contact" data-i18n="navContact">Contact</a>
+    </nav>
+    <button id="langToggle" class="ghost-btn" type="button">বাংলা</button>
+  </header>
+
+  <main id="top">
+    <section class="hero shell">
+      <div class="hero-copy reveal">
+        <span class="eyebrow" data-i18n="eyebrow">Premium local business experience</span>
+        <h1><span data-business-name>Shonar Bangla Café</span><br><em data-i18n="heroEm">made easier to discover, trust and contact.</em></h1>
+        <p data-i18n="heroText">A beautiful mobile-first storefront with services, offers, reviews and instant WhatsApp enquiries.</p>
+        <div class="hero-actions">
+          <a id="whatsappHero" class="primary-btn" href="#" target="_blank" rel="noopener" data-i18n="whatsappCta">Chat on WhatsApp</a>
+          <a class="secondary-btn" href="#services" data-i18n="exploreCta">Explore services</a>
+        </div>
+        <div class="trust-row">
+          <span>✓ <span data-i18n="trust1">Fast response</span></span>
+          <span>✓ <span data-i18n="trust2">Mobile friendly</span></span>
+          <span>✓ <span data-i18n="trust3">Easy booking</span></span>
+        </div>
+      </div>
+      <aside class="hero-card reveal">
+        <div class="status-dot"></div>
+        <span data-i18n="openNow">Open today</span>
+        <strong data-business-hours>8:00 AM – 10:00 PM</strong>
+        <div class="metric-grid">
+          <div><b>4.8★</b><small data-i18n="ratingLabel">customer rating</small></div>
+          <div><b>&lt; 5m</b><small data-i18n="replyLabel">typical reply</small></div>
+        </div>
+        <div class="offer-card">
+          <small data-i18n="todayOffer">TODAY'S OFFER</small>
+          <strong data-i18n="offerText">Free dessert on orders above ₹699</strong>
+        </div>
+      </aside>
+    </section>
+
+    <section id="services" class="section shell">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="servicesEyebrow">What we offer</span>
+        <h2 data-i18n="servicesTitle">Choose what you need.</h2>
+      </div>
+      <div id="serviceGrid" class="service-grid"></div>
+    </section>
+
+    <section class="section shell feature-split">
+      <div class="feature-panel reveal">
+        <span class="eyebrow" data-i18n="whyEyebrow">Why customers choose us</span>
+        <h2 data-i18n="whyTitle">Local trust. Modern convenience.</h2>
+        <p data-i18n="whyText">Clear pricing, quick replies and a simple experience from discovery to enquiry.</p>
+      </div>
+      <div class="mini-features reveal">
+        <article><b>01</b><span data-i18n="feature1">WhatsApp-first enquiries</span></article>
+        <article><b>02</b><span data-i18n="feature2">Transparent service details</span></article>
+        <article><b>03</b><span data-i18n="feature3">Bengali + English support</span></article>
+      </div>
+    </section>
+
+    <section id="reviews" class="section shell">
+      <div class="section-head reveal">
+        <span class="eyebrow" data-i18n="reviewsEyebrow">Customer stories</span>
+        <h2 data-i18n="reviewsTitle">Good service gets remembered.</h2>
+      </div>
+      <div id="reviewGrid" class="review-grid"></div>
+    </section>
+
+    <section id="contact" class="section shell">
+      <div class="contact-card reveal">
+        <div>
+          <span class="eyebrow" data-i18n="contactEyebrow">Ready to enquire?</span>
+          <h2 data-i18n="contactTitle">Tell us what you need.</h2>
+          <p><span data-business-address>Hooghly, West Bengal</span> · <span data-business-phone>+91 90000 00000</span></p>
+        </div>
+        <form id="leadForm">
+          <label><span data-i18n="nameLabel">Your name</span><input id="leadName" autocomplete="name" required /></label>
+          <label><span data-i18n="needLabel">What do you need?</span><textarea id="leadNeed" rows="3" required></textarea></label>
+          <button class="primary-btn" type="submit" data-i18n="sendWhatsapp">Send via WhatsApp</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <a id="floatingWhatsapp" class="floating-wa" href="#" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">WA</a>
+
+  <footer class="shell footer">
+    <span>© <span id="year"></span> <span data-business-name>Shonar Bangla Café</span></span>
+    <span>Powered by LocalBizOS</span>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
