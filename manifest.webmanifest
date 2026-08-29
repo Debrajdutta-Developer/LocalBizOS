@@ -1,0 +1,9 @@
+{
+  "name": "LocalBizOS Demo",
+  "short_name": "LocalBizOS",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#090d12",
+  "theme_color": "#0b0f14",
+  "description": "A premium mobile-first local business storefront and enquiry system."
+}
