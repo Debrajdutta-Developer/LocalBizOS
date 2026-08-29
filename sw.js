@@ -1,5 +1,5 @@
-const CACHE = "localbizos-v1";
-const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./app.js", "./manifest.webmanifest"];
+const CACHE = "localbizos-v2";
+const ASSETS = ["./", "./index.html", "./styles.css", "./config.js", "./storage.js", "./app.js", "./admin.html", "./admin.js", "./manifest.webmanifest"];
 self.addEventListener("install", event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))));
 self.addEventListener("activate", event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))));
 self.addEventListener("fetch", event => {
