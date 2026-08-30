@@ -1,1 +1,1 @@
-export { BusinessOSV6 as BusinessOS } from './BusinessOSV6'
+export { BusinessOSV7 as BusinessOS } from './BusinessOSV7'
