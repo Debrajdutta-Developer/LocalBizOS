@@ -16,14 +16,13 @@ button, input, textarea, select { font: inherit; }
 ::selection { background: #bfdbfe; color: #0f172a; }
 
 @layer components {
-  .input {
-    @apply h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10;
-  }
+  .input { @apply h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10; }
+  .panel { @apply space-y-4 rounded-[26px] border border-slate-200 bg-white p-5 shadow-sm sm:p-6; }
+  .btn { @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-black px-5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-slate-800; }
+  .btn.secondary { @apply border border-slate-200 bg-white text-slate-900 hover:bg-slate-50; }
+  .small { @apply inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700; }
 }
 
 @layer utilities {
-  .bg-grid {
-    background-image: linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px);
-    background-size: 36px 36px;
-  }
+  .bg-grid { background-image: linear-gradient(rgba(148,163,184,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.08) 1px, transparent 1px); background-size: 36px 36px; }
 }
