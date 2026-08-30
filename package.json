@@ -1,13 +1,13 @@
 {
   "name": "localbizos",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": { "node": "22.x" },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "start": "npm run build && node server.js",
+    "start": "node server.js",
     "test": "node --test tests/backend.test.mjs"
   },
   "dependencies": {
