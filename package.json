@@ -1,9 +1,11 @@
 {
   "name": "localbizos",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
+  "engines": { "node": ">=22.13.0" },
   "scripts": {
-    "test": "node tests/smoke.mjs"
+    "start": "node server.js",
+    "test": "node tests/smoke.mjs && node --test tests/backend.test.mjs"
   }
 }
