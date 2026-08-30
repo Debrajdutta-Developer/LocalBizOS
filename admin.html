@@ -1,32 +1,4 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#0b0f14" />
-  <link rel="stylesheet" href="styles.css" />
-  <title>LocalBizOS Admin</title>
-  <style>
-    .admin-shell{width:min(1120px,92%);margin:auto;padding:28px 0 60px}.admin-top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}.admin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}.admin-card,.table-card{background:#121922;border:1px solid #26303d;border-radius:18px;padding:18px}.admin-card b{font-size:2rem;display:block}.table-wrap{overflow:auto}.admin-table{width:100%;border-collapse:collapse;min-width:720px}.admin-table th,.admin-table td{text-align:left;padding:12px;border-bottom:1px solid #26303d}.admin-table select,.admin-table button{background:#0b0f14;color:#fff;border:1px solid #334154;border-radius:10px;padding:8px}.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:30px}.muted{color:#9ca9ba}.admin-actions{display:flex;gap:10px;flex-wrap:wrap}@media(max-width:760px){.admin-grid{grid-template-columns:1fr}}
-  </style>
-</head>
-<body>
-  <main class="admin-shell">
-    <div class="admin-top">
-      <div><span class="eyebrow">Local demo CRM</span><h1>LocalBizOS Admin</h1><p class="muted">Leads and bookings saved in this browser only. Use a real backend before selling multi-device sync.</p></div>
-      <div class="admin-actions"><a class="secondary-btn" href="./index.html">View website</a><button id="clearData" class="ghost-btn" type="button">Clear demo data</button></div>
-    </div>
-    <section class="admin-grid">
-      <article class="admin-card"><span class="muted">Leads</span><b id="leadCount">0</b></article>
-      <article class="admin-card"><span class="muted">Bookings</span><b id="bookingCount">0</b></article>
-      <article class="admin-card"><span class="muted">Open items</span><b id="openCount">0</b></article>
-    </section>
-    <div class="section-title"><h2>Leads</h2><span class="muted">NEW → CONTACTED → WON</span></div>
-    <section class="table-card table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Need</th><th>Created</th><th>Status</th></tr></thead><tbody id="leadRows"></tbody></table></section>
-    <div class="section-title"><h2>Bookings</h2><span class="muted">PENDING → CONFIRMED → DONE</span></div>
-    <section class="table-card table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Phone</th><th>Date/time</th><th>Service</th><th>Status</th></tr></thead><tbody id="bookingRows"></tbody></table></section>
-  </main>
-  <script src="storage.js"></script>
-  <script src="admin.js"></script>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="theme-color" content="#0b0f14"/><link rel="stylesheet" href="styles.css"/><title>LocalBizOS Admin</title><style>.admin-shell{width:min(1120px,92%);margin:auto;padding:28px 0 60px}.admin-top,.admin-actions{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.admin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}.admin-card,.table-card,.login-card{background:#121922;border:1px solid #26303d;border-radius:18px;padding:18px}.admin-card b{font-size:2rem;display:block}.table-wrap{overflow:auto}.admin-table{width:100%;border-collapse:collapse;min-width:720px}.admin-table th,.admin-table td{text-align:left;padding:12px;border-bottom:1px solid #26303d}.admin-table select{background:#0b0f14;color:#fff;border:1px solid #334154;border-radius:10px;padding:8px}.muted{color:#9ca9ba}.login-card{max-width:430px;margin:80px auto}.login-card form{display:grid;gap:12px}.login-card input{width:100%;padding:12px;border-radius:12px;border:1px solid #334154;background:#0b0f14;color:#fff}.hidden{display:none!important}@media(max-width:760px){.admin-grid{grid-template-columns:1fr}}</style></head><body>
+<section id="loginView" class="login-card"><span class="eyebrow">Secure admin</span><h1>LocalBizOS Login</h1><p class="muted">Use the server admin credentials configured through environment variables.</p><form id="loginForm"><label>Username<input id="username" value="admin" autocomplete="username" required/></label><label>Password<input id="password" type="password" autocomplete="current-password" required/></label><button class="primary-btn" type="submit">Sign in</button><small id="loginStatus" role="status"></small></form></section>
+<main id="dashboardView" class="admin-shell hidden"><div class="admin-top"><div><span class="eyebrow">Synced CRM</span><h1>LocalBizOS Admin</h1><p class="muted">Server-backed leads and bookings shared across devices.</p></div><div class="admin-actions"><a class="secondary-btn" href="./index.html">View website</a><button id="refreshData" class="ghost-btn" type="button">Refresh</button><button id="logout" class="ghost-btn" type="button">Logout</button></div></div><section class="admin-grid"><article class="admin-card"><span class="muted">Leads</span><b id="leadCount">0</b></article><article class="admin-card"><span class="muted">Bookings</span><b id="bookingCount">0</b></article><article class="admin-card"><span class="muted">Open items</span><b id="openCount">0</b></article></section><h2>Leads</h2><section class="table-card table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Need</th><th>Created</th><th>Status</th></tr></thead><tbody id="leadRows"></tbody></table></section><h2>Bookings</h2><section class="table-card table-wrap"><table class="admin-table"><thead><tr><th>Name</th><th>Phone</th><th>Date/time</th><th>Service</th><th>Status</th></tr></thead><tbody id="bookingRows"></tbody></table></section></main>
+<script src="api.js"></script><script src="admin.js"></script></body></html>
