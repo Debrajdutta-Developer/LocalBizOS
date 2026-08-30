@@ -1,6 +1,6 @@
 {
   "name": "localbizos",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22.13.0" },
@@ -11,6 +11,8 @@
     "test": "node --test tests/backend.test.mjs"
   },
   "dependencies": {
+    "@react-three/drei": "latest",
+    "@react-three/fiber": "latest",
     "@vitejs/plugin-react": "latest",
     "autoprefixer": "latest",
     "lucide-react": "latest",
@@ -19,6 +21,7 @@
     "react-dom": "latest",
     "react-router-dom": "latest",
     "tailwindcss": "^3.4.17",
+    "three": "latest",
     "vite": "latest"
   },
   "devDependencies": {
