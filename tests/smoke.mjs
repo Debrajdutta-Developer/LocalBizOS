@@ -1,30 +1,33 @@
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-const mustExist = ['index.html','styles.css','config.js','storage.js','app.js','admin.html','admin.js','sw.js','manifest.webmanifest'];
-for (const file of mustExist) {
-  if (!fs.existsSync(file)) throw new Error(`Missing required file: ${file}`);
-}
+const mustExist = ['index.html','styles.css','config.js','storage.js','api.js','app.js','admin.html','admin.js','server.js','sw.js','manifest.webmanifest','.env.example','.gitignore'];
+for (const file of mustExist) if (!fs.existsSync(file)) throw new Error(`Missing required file: ${file}`);
 
 const index = fs.readFileSync('index.html','utf8');
 const admin = fs.readFileSync('admin.html','utf8');
 const app = fs.readFileSync('app.js','utf8');
-const storage = fs.readFileSync('storage.js','utf8');
+const api = fs.readFileSync('api.js','utf8');
+const server = fs.readFileSync('server.js','utf8');
+const gitignore = fs.readFileSync('.gitignore','utf8');
 
 const checks = [
   [index.includes('id="leadForm"'), 'lead form missing'],
   [index.includes('id="bookingForm"'), 'booking form missing'],
-  [index.includes('storage.js'), 'storage.js not loaded by storefront'],
-  [index.includes('admin.html'), 'admin entry link missing'],
-  [admin.includes('storage.js') && admin.includes('admin.js'), 'admin dependencies missing'],
-  [app.includes('addLead('), 'lead persistence not wired'],
-  [app.includes('addBooking('), 'booking persistence not wired'],
+  [index.includes('api.js'), 'API client not loaded by storefront'],
+  [admin.includes('api.js') && admin.includes('admin.js'), 'secure admin dependencies missing'],
+  [admin.includes('id="loginForm"'), 'admin login form missing'],
+  [app.includes('api.createLead(') && app.includes('api.createBooking('), 'server persistence not wired'],
+  [app.includes('addLead(') && app.includes('addBooking('), 'offline local fallback missing'],
+  [api.includes('/api/admin/login') && api.includes('Bearer'), 'admin API auth client missing'],
+  [server.includes('DatabaseSync') && server.includes('scryptSync') && server.includes('timingSafeEqual'), 'database/password security primitives missing'],
+  [server.includes('too_many_attempts'), 'login rate limit missing'],
   [app.includes('wa.me/'), 'WhatsApp handoff missing'],
-  [storage.includes('localbiz-leads-v2') && storage.includes('localbiz-bookings-v2'), 'v2 storage keys missing']
+  [gitignore.includes('.env') && gitignore.includes('data/'), 'secret/database ignores missing']
 ];
 for (const [ok, message] of checks) if (!ok) throw new Error(message);
 
-for (const file of ['config.js','storage.js','app.js','admin.js','sw.js']) {
+for (const file of ['config.js','storage.js','api.js','app.js','admin.js','server.js','sw.js']) {
   execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
 }
 
@@ -34,4 +37,4 @@ for (const file of mustExist) {
   if (secretPattern.test(text)) throw new Error(`Possible secret detected in ${file}`);
 }
 
-console.log('LocalBizOS smoke tests passed: required files, JS syntax, lead flow, booking flow, admin wiring, WhatsApp wiring, and basic secret scan.');
+console.log('LocalBizOS V3 smoke tests passed: frontend, API wiring, secure admin, backend primitives, offline fallback, WhatsApp, syntax, and secret hygiene.');
