@@ -12,7 +12,7 @@ const timingEqual=(a,b)=>{const aa=Buffer.from(String(a||'')),bb=Buffer.from(Str
 export function verifySignedSession(token,secret){try{const[body,sig]=String(token||'').split('.');if(!body||!sig||!secret)return null;const expected=crypto.createHmac('sha256',secret).update(body).digest('base64url');if(!timingEqual(sig,expected))return null;const payload=JSON.parse(Buffer.from(body,'base64url').toString());return payload.exp&&Date.now()<=payload.exp?payload:null}catch{return null}}
 export function parseCookies(header=''){return Object.fromEntries(String(header).split(';').map(v=>v.trim()).filter(Boolean).map(v=>{const i=v.indexOf('=');return i<0?[v,'']:[v.slice(0,i),decodeURIComponent(v.slice(i+1))]}))}
 export function clientIp(req){const trusted=process.env.TRUST_PROXY==='1';const forwarded=trusted?String(req.headers['x-forwarded-for']||'').split(',')[0].trim():'';return forwarded||req.socket.remoteAddress||'unknown'}
-function isHttps(req){return Boolean(req.socket.encrypted)||String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https'}
+function isHttps(req){const trusted=process.env.TRUST_PROXY==='1';const forwarded=trusted?String(req.headers['x-forwarded-proto']||'').split(',')[0].trim():'';return Boolean(req.socket.encrypted)||forwarded==='https'}
 function cookieName(req){return isHttps(req)?'__Host-localbiz_session':'localbiz_session'}
 function cookieLine(req,token,maxAge=SESSION_TTL_SECONDS){return `${cookieName(req)}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req)?'; Secure':''}`}
 function clearCookie(req){return `${cookieName(req)}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${isHttps(req)?'; Secure':''}`}
