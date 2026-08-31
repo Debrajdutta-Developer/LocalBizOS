@@ -1,6 +1,6 @@
 {
   "name": "localbizos",
-  "version": "9.0.0",
+  "version": "9.1.0",
   "private": true,
   "type": "module",
   "engines": { "node": "22.x" },
@@ -21,6 +21,7 @@
     "react-dom": "latest",
     "react-router-dom": "latest",
     "tailwindcss": "^3.4.17",
+    "three": "^0.179.1",
     "vite": "latest"
   },
   "devDependencies": {
@@ -28,6 +29,7 @@
     "@types/qrcode": "^1.5.5",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "@types/three": "^0.179.0",
     "typescript": "latest"
   }
 }
