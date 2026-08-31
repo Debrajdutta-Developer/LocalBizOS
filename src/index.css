@@ -31,4 +31,22 @@ html{scroll-behavior:smooth}body{margin:0;min-width:320px;min-height:100vh;backg
 
 @layer utilities{.bg-grid{background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:36px 36px}.luxe-enter{animation:luxe-in .5s cubic-bezier(.2,.8,.2,1) both}.luxe-float{animation:luxe-float 4s ease-in-out infinite}.text-gold{color:#dfc071}}
 
+/* V10 luxury compatibility layer: upgrades legacy light utility classes only inside BusinessOS. */
+.luxury-shell .bg-\[\#f5f6f8\]{background:transparent!important}
+.luxury-shell .text-slate-950{color:#eef2f8!important}
+.luxury-shell .border-slate-200{border-color:rgba(255,255,255,.085)!important}
+.luxury-shell .bg-white{background:rgba(17,19,24,.88)!important;color:#eef2f8}
+.luxury-shell .bg-slate-50{background:rgba(255,255,255,.045)!important;color:#e7ebf3}
+.luxury-shell .bg-white.text-black{background:linear-gradient(135deg,#f0d184,#bd9140)!important;color:#171106!important}
+.luxury-shell .text-black{color:#f4f6fa}
+.luxury-shell .text-blue-600{color:#e3c273!important}
+.luxury-shell header.border-slate-200{background:rgba(7,8,11,.76)!important;border-color:rgba(255,255,255,.075)!important;box-shadow:0 12px 38px rgba(0,0,0,.18)}
+.luxury-shell input:not(.input),.luxury-shell textarea:not(.input),.luxury-shell select:not(.input){border-color:rgba(255,255,255,.09);background:rgba(255,255,255,.045);color:#f0f3f8;outline:none}
+.luxury-shell input:not(.input):focus,.luxury-shell textarea:not(.input):focus,.luxury-shell select:not(.input):focus{border-color:rgba(218,184,105,.55);box-shadow:0 0 0 4px rgba(218,184,105,.08)}
+.luxury-shell main>div{animation:luxe-in .38s cubic-bezier(.2,.8,.2,1) both}
+.luxury-shell aside nav button{transition:background .2s ease,color .2s ease,transform .2s ease}
+.luxury-shell aside nav button:hover{transform:translateX(2px)}
+.luxury-shell .rounded-2xl.bg-slate-50,.luxury-shell .rounded-xl.bg-slate-50{border:1px solid rgba(255,255,255,.055);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+
+@media(max-width:640px){.luxury-shell main{padding-bottom:110px!important}.luxury-fab{box-shadow:0 16px 45px rgba(0,0,0,.42)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
