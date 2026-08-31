@@ -1,6 +1,6 @@
 {
   "name": "localbizos",
-  "version": "9.2.0",
+  "version": "9.3.0",
   "private": true,
   "type": "module",
   "engines": { "node": "22.x" },
@@ -12,6 +12,8 @@
   },
   "dependencies": {
     "@mlc-ai/web-llm": "^0.2.79",
+    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/server": "^13.3.3",
     "@vitejs/plugin-react": "latest",
     "autoprefixer": "latest",
     "lucide-react": "latest",
