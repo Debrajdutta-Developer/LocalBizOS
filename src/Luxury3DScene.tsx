@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 export function Luxury3DScene(){
   const host=useRef<HTMLDivElement>(null)
@@ -7,63 +8,54 @@ export function Luxury3DScene(){
     const el=host.current
     if(!el||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return
     const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'})
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.45))
-    renderer.setClearColor(0x000000,0)
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.35))
+    renderer.setSize(el.clientWidth,el.clientHeight,false)
     renderer.outputColorSpace=THREE.SRGBColorSpace
+    renderer.toneMapping=THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure=.78
+    renderer.shadowMap.enabled=true
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap
     el.appendChild(renderer.domElement)
 
     const scene=new THREE.Scene()
-    const camera=new THREE.PerspectiveCamera(40,1,.1,60)
-    camera.position.set(0,0,8.4)
+    scene.fog=new THREE.FogExp2(0x06070a,.055)
+    const pmrem=new THREE.PMREMGenerator(renderer)
+    scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture
+    const camera=new THREE.PerspectiveCamera(34,1,.1,60)
+    camera.position.set(4.7,2.5,9.8)
+    camera.lookAt(.25,.45,0)
 
-    const root=new THREE.Group();scene.add(root)
-    const hero=new THREE.Group();root.add(hero)
+    const stage=new THREE.Group();stage.position.set(1.7,-.55,-1.4);scene.add(stage)
+    const marble=new THREE.MeshStandardMaterial({color:0x08090c,metalness:.16,roughness:.17,envMapIntensity:1.4})
+    const floor=new THREE.Mesh(new THREE.PlaneGeometry(24,18),marble);floor.rotation.x=-Math.PI/2;floor.position.y=-1.15;floor.receiveShadow=true;scene.add(floor)
 
-    const knotMat=new THREE.MeshPhysicalMaterial({color:0xd0aa55,metalness:.97,roughness:.2,transparent:true,opacity:.28,clearcoat:1,clearcoatRoughness:.08,reflectivity:1})
-    const knot=new THREE.Mesh(new THREE.TorusKnotGeometry(1.5,.2,180,20,2,3),knotMat)
-    knot.rotation.set(.65,.2,.1);hero.add(knot)
+    const base=new THREE.Mesh(new THREE.CylinderGeometry(2.65,2.78,.34,96),new THREE.MeshStandardMaterial({color:0x111216,metalness:.72,roughness:.24,envMapIntensity:1.7}))
+    base.position.y=-.96;base.castShadow=true;base.receiveShadow=true;stage.add(base)
+    const trim=new THREE.Mesh(new THREE.TorusGeometry(2.42,.028,12,180),new THREE.MeshPhysicalMaterial({color:0xc6a35a,metalness:1,roughness:.16,clearcoat:1,envMapIntensity:2.1}))
+    trim.rotation.x=Math.PI/2;trim.position.y=-.77;stage.add(trim)
 
-    const glassMat=new THREE.MeshPhysicalMaterial({color:0x28303c,metalness:.18,roughness:.08,transmission:.8,thickness:.8,transparent:true,opacity:.18,ior:1.4,clearcoat:1})
-    const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,5),glassMat)
-    orb.scale.set(1.05,.72,1.05);orb.position.set(2.65,-1.2,-1.2);root.add(orb)
+    const glassMat=new THREE.MeshPhysicalMaterial({color:0x20242c,metalness:.08,roughness:.08,transmission:.72,thickness:.8,transparent:true,opacity:.8,ior:1.45,clearcoat:1,clearcoatRoughness:.05,envMapIntensity:1.8})
+    const monoliths=[[-1.05,.1,-.3,.76,3.2,.52],[.12,.4,.25,.92,4.05,.58],[1.34,.02,-.1,.72,3.25,.5]] as const
+    for(const [x,y,z,w,h,d] of monoliths){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d,4,8,4),glassMat);m.position.set(x,y,z);m.rotation.y=x*.08;m.castShadow=true;m.receiveShadow=true;stage.add(m)}
 
-    const ringMat=new THREE.MeshBasicMaterial({color:0xe8cb83,transparent:true,opacity:.24})
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.013,8,190),ringMat)
-    ring.rotation.set(1.15,.25,.2);hero.add(ring)
-    const ring2=new THREE.Mesh(new THREE.TorusGeometry(1.86,.007,8,170),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.1}))
-    ring2.rotation.set(.3,1.1,.5);hero.add(ring2)
+    const metal=new THREE.MeshPhysicalMaterial({color:0xd0ad62,metalness:1,roughness:.12,clearcoat:1,clearcoatRoughness:.04,envMapIntensity:2.3})
+    const hero=new THREE.Mesh(new THREE.SphereGeometry(.78,96,64),metal);hero.position.set(.2,.46,1.05);hero.scale.set(1,.82,1);hero.castShadow=true;stage.add(hero)
+    const halo=new THREE.Mesh(new THREE.TorusGeometry(1.34,.025,16,220),metal);halo.position.copy(hero.position);halo.rotation.set(1.12,.18,.18);stage.add(halo)
+    const halo2=new THREE.Mesh(new THREE.TorusGeometry(1.63,.009,8,220),new THREE.MeshBasicMaterial({color:0xe5ca8d,transparent:true,opacity:.5}));halo2.position.copy(hero.position);halo2.rotation.set(.35,.9,.12);stage.add(halo2)
 
-    const count=320,pos=new Float32Array(count*3),sizes=new Float32Array(count)
-    for(let i=0;i<count;i++){const r=2.4+Math.random()*4.6,a=Math.random()*Math.PI*2,b=(Math.random()-.5)*Math.PI;pos[i*3]=Math.cos(a)*Math.cos(b)*r;pos[i*3+1]=Math.sin(b)*r*.55;pos[i*3+2]=Math.sin(a)*Math.cos(b)*r;sizes[i]=.5+Math.random()}
-    const particlesGeo=new THREE.BufferGeometry();particlesGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));particlesGeo.setAttribute('aSize',new THREE.BufferAttribute(sizes,1))
-    const particles=new THREE.Points(particlesGeo,new THREE.PointsMaterial({color:0xd8bd76,size:.02,transparent:true,opacity:.38,sizeAttenuation:true,depthWrite:false}));scene.add(particles)
+    const key=new THREE.SpotLight(0xffd58a,44,18,.48,.72,1.3);key.position.set(-3.2,5.8,5.5);key.target.position.set(.3,.2,0);key.castShadow=true;key.shadow.mapSize.set(1024,1024);scene.add(key,key.target)
+    const rim=new THREE.PointLight(0x7697ff,18,12,2);rim.position.set(4.7,2.4,-2.4);scene.add(rim)
+    const warm=new THREE.PointLight(0xdcae56,11,10,2);warm.position.set(-4,.3,1.8);scene.add(warm)
+    scene.add(new THREE.HemisphereLight(0xa6b7d7,0x080604,1.15))
 
-    const floor=new THREE.Mesh(new THREE.PlaneGeometry(15,15),new THREE.MeshBasicMaterial({color:0xc79b43,transparent:true,opacity:.025,side:THREE.DoubleSide}))
-    floor.rotation.x=-Math.PI/2;floor.position.y=-2.8;scene.add(floor)
-
-    scene.add(new THREE.AmbientLight(0xffebbd,1.05))
-    const warm=new THREE.PointLight(0xe4b75d,22,15);warm.position.set(3.4,2.2,5);scene.add(warm)
-    const cool=new THREE.PointLight(0x6d84c5,8,12);cool.position.set(-4,-1,2);scene.add(cool)
-
-    let tx=0,ty=0,sx=0,sy=0,scrollTarget=0,scrollValue=0,raf=0,last=0
-    const pointer=(e:PointerEvent)=>{tx=(e.clientX/innerWidth-.5)*.7;ty=(e.clientY/innerHeight-.5)*.42}
-    const scroll=()=>{const max=Math.max(document.documentElement.scrollHeight-innerHeight,1);scrollTarget=Math.min(scrollY/max,1)}
+    let mx=0,my=0,scroll=window.scrollY,raf=0,last=0
+    const pointer=(e:PointerEvent)=>{mx=(e.clientX/innerWidth-.5);my=(e.clientY/innerHeight-.5)}
+    const onScroll=()=>{scroll=window.scrollY}
     const resize=()=>{const w=el.clientWidth,h=el.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix()}
-    const animate=(t:number)=>{
-      raf=requestAnimationFrame(animate);if(t-last<30)return;last=t
-      sx+=(tx-sx)*.035;sy+=(ty-sy)*.035;scrollValue+=(scrollTarget-scrollValue)*.05
-      hero.rotation.y=sx*.8+scrollValue*.8;hero.rotation.x=.14+sy*.45-scrollValue*.18
-      hero.position.x=sx*.5;hero.position.y=-scrollValue*.45
-      knot.rotation.z=t*.000055+scrollValue*.35;ring.rotation.z=-t*.000035;ring2.rotation.z=t*.000025
-      const pulse=1+Math.sin(t*.00065)*.018;hero.scale.setScalar(pulse)
-      orb.rotation.x=t*.00008;orb.rotation.y=-t*.0001;orb.position.x=2.65-sx*.8;orb.position.y=-1.2+sy*.45-scrollValue*.2
-      particles.rotation.y=t*.000007+sx*.08;particles.position.y=-scrollValue*.32
-      camera.position.x=sx*.22;camera.position.y=-sy*.14;camera.position.z=8.4+scrollValue*.55;camera.lookAt(0,-scrollValue*.18,0)
-      warm.position.x=3.4+sx*2.2;warm.position.y=2.2-sy*1.4
-      renderer.render(scene,camera)
-    }
-    addEventListener('pointermove',pointer,{passive:true});addEventListener('scroll',scroll,{passive:true});addEventListener('resize',resize,{passive:true});resize();scroll();raf=requestAnimationFrame(animate)
-    return()=>{cancelAnimationFrame(raf);removeEventListener('pointermove',pointer);removeEventListener('scroll',scroll);removeEventListener('resize',resize);particlesGeo.dispose();(particles.material as THREE.Material).dispose();knot.geometry.dispose();knotMat.dispose();orb.geometry.dispose();glassMat.dispose();ring.geometry.dispose();ringMat.dispose();ring2.geometry.dispose();(ring2.material as THREE.Material).dispose();floor.geometry.dispose();(floor.material as THREE.Material).dispose();renderer.dispose();renderer.domElement.remove()}
+    const clock=new THREE.Clock()
+    const animate=(t:number)=>{raf=requestAnimationFrame(animate);if(t-last<32)return;last=t;const s=clock.getElapsedTime();stage.rotation.y+=(mx*.07-stage.rotation.y)*.025;stage.rotation.x+=(-my*.025-stage.rotation.x)*.02;hero.position.y=.46+Math.sin(s*.52)*.035;halo.rotation.z=s*.055;halo2.rotation.z=-s*.035;camera.position.x+=(4.7+mx*.28-camera.position.x)*.018;camera.position.y+=(2.5-my*.12-Math.min(scroll/5000,.32)-camera.position.y)*.018;camera.lookAt(.25,.35,0);renderer.render(scene,camera)}
+    addEventListener('pointermove',pointer,{passive:true});addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',resize,{passive:true});resize();raf=requestAnimationFrame(animate)
+    return()=>{cancelAnimationFrame(raf);removeEventListener('pointermove',pointer);removeEventListener('scroll',onScroll);removeEventListener('resize',resize);scene.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose())}});pmrem.dispose();renderer.dispose();renderer.domElement.remove()}
   },[])
-  return <div ref={host} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-75 [mask-image:linear-gradient(to_bottom,black_0%,black_62%,transparent_96%)] [&>canvas]:h-full [&>canvas]:w-full"/>
+  return <div ref={host} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[.76] [mask-image:linear-gradient(to_bottom,black_0%,black_68%,transparent_96%)] [&>canvas]:h-full [&>canvas]:w-full"/>
 }
