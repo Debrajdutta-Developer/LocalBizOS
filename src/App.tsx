@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { ArrowRight, BarChart3, Boxes, FileText, Menu, ReceiptIndianRupee, Sparkles, Users, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, BarChart3, Boxes, FileText, Loader2, Menu, ReceiptIndianRupee, Sparkles, Users, X } from 'lucide-react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { LoginPage } from '@/components/ui/sign-in-page'
+import { LoginPage, hasSecureSession } from '@/components/ui/sign-in-page'
 import { BusinessOS } from './BusinessOS'
 
 function Landing(){
@@ -18,5 +18,5 @@ function Landing(){
 function Feature({icon:Icon,title,text}:{icon:any;title:string;text:string}){return <article className="rounded-[26px] border border-slate-200 bg-[#fafafa] p-6"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-black text-white"><Icon className="h-4 w-4"/></span><h3 className="mt-8 text-xl font-semibold">{title}</h3><p className="mt-2 text-slate-500">{text}</p></article>}
 function DarkRow({icon:Icon,text}:{icon:any;text:string}){return <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.05] p-4"><span className="grid h-10 w-10 place-items-center rounded-xl bg-white text-black"><Icon className="h-4 w-4"/></span><span className="text-sm text-slate-300">{text}</span></div>}
 function Step({n,title,text}:{n:string;title:string;text:string}){return <div className="rounded-[26px] border border-slate-200 p-6"><p className="text-sm font-bold text-blue-600">{n}</p><h3 className="mt-8 text-xl font-semibold">{title}</h3><p className="mt-2 leading-6 text-slate-500">{text}</p></div>}
-function ProtectedOS(){return sessionStorage.getItem('localbiz-admin-token-v3')?<BusinessOS/>:<Navigate to="/admin" replace/>}
+function ProtectedOS(){const[status,setStatus]=useState<'checking'|'yes'|'no'>('checking');useEffect(()=>{void hasSecureSession().then(ok=>setStatus(ok?'yes':'no'))},[]);if(status==='checking')return <div className="grid min-h-screen place-items-center bg-[#050608] text-white"><Loader2 className="h-6 w-6 animate-spin text-amber-300"/></div>;return status==='yes'?<BusinessOS/>:<Navigate to="/admin" replace/>}
 export default function App(){return <Routes><Route path="/" element={<Landing/>}/><Route path="/admin" element={<LoginPage/>}/><Route path="/dashboard" element={<ProtectedOS/>}/><Route path="*" element={<Navigate to="/" replace/>}/></Routes>}
