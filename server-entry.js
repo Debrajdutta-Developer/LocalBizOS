@@ -8,6 +8,7 @@ import { installAuthorizationGateway } from './server-authorization.js'
 import { installTenancyGateway } from './server-tenancy.js'
 import { installTenantDataGateway } from './server-tenant-data.js'
 import { installStorefrontGateway } from './server-storefront.js'
+import { installStoreOpsGateway } from './server-store-ops.js'
 
 export function createLocalBizServer(options={}){
  const base=createAIServer(options)
@@ -17,6 +18,7 @@ export function createLocalBizServer(options={}){
  installTenancyGateway(base.server,{db:base.db,sessionSecret})
  installTenantDataGateway(base.server,{db:base.db,sessionSecret})
  installStorefrontGateway(base.server,{db:base.db,sessionSecret})
+ installStoreOpsGateway(base.server,{db:base.db,sessionSecret})
  installSecurityGateway(base.server,{db:base.db,sessionSecret})
  installPasskeyGateway(base.server,{db:base.db,sessionSecret})
  installAuthorizationGateway(base.server,{db:base.db,sessionSecret})
