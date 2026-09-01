@@ -42,7 +42,8 @@ function init(db){db.exec(`
 function saveState(db,{state,nonce,mode,username}){db.prepare('INSERT INTO oauth_states(state,nonce,mode,username,expires_at,created_at) VALUES(?,?,?,?,?,?)').run(state,nonce,mode,username||'',now()+STATE_TTL_MS,now())}
 function takeState(db,state){const row=db.prepare('SELECT state,nonce,mode,username,expires_at expiresAt FROM oauth_states WHERE state=?').get(state);db.prepare('DELETE FROM oauth_states WHERE state=?').run(state);if(!row||Number(row.expiresAt)<now())return null;return row}
 function replaceIdentity(db,{sub,username,email}){db.exec('BEGIN IMMEDIATE');try{db.prepare("DELETE FROM auth_identities WHERE provider='google' AND username=?").run(username);db.prepare("INSERT INTO auth_identities(provider,provider_sub,username,email,email_verified,linked_at) VALUES('google',?,?,?,?,?)").run(sub,username,email,1,new Date().toISOString());db.exec('COMMIT')}catch(error){try{db.exec('ROLLBACK')}catch{}throw error}}
-function safeError(code){return `/admin?authError=${encodeURIComponent(code)}`}
+function registrationUsername(sub){return `google_${crypto.createHash('sha256').update(String(sub)).digest('hex').slice(0,24)}`}
+function safeError(code,mode='login'){return `${mode==='register'?'/register':'/admin'}?authError=${encodeURIComponent(code)}`}
 
 export function installGoogleAuthGateway(server,{db,sessionSecret}){
  if(!db)throw new Error('Google auth gateway requires database')
@@ -65,7 +66,7 @@ export function installGoogleAuthGateway(server,{db,sessionSecret}){
 
   if(p==='/api/auth/google/start'&&req.method==='GET'){
    if(!cfg.configured)return json(res,503,{error:'google_auth_not_configured'})
-   const mode=u.searchParams.get('mode')==='link'?'link':'login'
+   const requested=u.searchParams.get('mode'),mode=requested==='link'?'link':requested==='register'?'register':'login'
    let username=''
    if(mode==='link'){
     const payload=validateServerSession(db,sessionToken(req),sessionSecret)
@@ -83,20 +84,18 @@ export function installGoogleAuthGateway(server,{db,sessionSecret}){
   }
 
   if(p==='/api/auth/google/callback'&&req.method==='GET'){
-   if(!cfg.configured)return redirect(res,safeError('google_not_configured'),{'set-cookie':clearStateCookie(req)})
-   const state=clean(u.searchParams.get('state'),500),code=clean(u.searchParams.get('code'),5000)
-   const error=clean(u.searchParams.get('error'),200)
-   if(error)return redirect(res,safeError('google_consent_cancelled'),{'set-cookie':clearStateCookie(req)})
-   if(!state||!code||!same(state,stateCookieValue(req)))return redirect(res,safeError('google_state_invalid'),{'set-cookie':clearStateCookie(req)})
+   const state=clean(u.searchParams.get('state'),500),peek=state?db.prepare('SELECT mode FROM oauth_states WHERE state=?').get(state):null,mode=peek?.mode||'login'
+   if(!cfg.configured)return redirect(res,safeError('google_not_configured',mode),{'set-cookie':clearStateCookie(req)})
+   const code=clean(u.searchParams.get('code'),5000),error=clean(u.searchParams.get('error'),200)
+   if(error)return redirect(res,safeError('google_consent_cancelled',mode),{'set-cookie':clearStateCookie(req)})
+   if(!state||!code||!same(state,stateCookieValue(req)))return redirect(res,safeError('google_state_invalid',mode),{'set-cookie':clearStateCookie(req)})
    const flow=takeState(db,state)
-   if(!flow)return redirect(res,safeError('google_state_expired'),{'set-cookie':clearStateCookie(req)})
-   const client=oauth(cfg)
-   const {tokens}=await client.getToken(code)
-   if(!tokens.id_token)return redirect(res,safeError('google_id_token_missing'),{'set-cookie':clearStateCookie(req)})
-   const ticket=await client.verifyIdToken({idToken:tokens.id_token,audience:cfg.clientId})
-   const claims=ticket.getPayload()
-   if(!claims?.sub||claims.nonce!==flow.nonce||claims.email_verified!==true)return redirect(res,safeError('google_identity_invalid'),{'set-cookie':clearStateCookie(req)})
-   const sub=clean(claims.sub,500),email=clean(claims.email,500)
+   if(!flow)return redirect(res,safeError('google_state_expired',mode),{'set-cookie':clearStateCookie(req)})
+   const client=oauth(cfg),{tokens}=await client.getToken(code)
+   if(!tokens.id_token)return redirect(res,safeError('google_id_token_missing',flow.mode),{'set-cookie':clearStateCookie(req)})
+   const ticket=await client.verifyIdToken({idToken:tokens.id_token,audience:cfg.clientId}),claims=ticket.getPayload()
+   if(!claims?.sub||claims.nonce!==flow.nonce||claims.email_verified!==true)return redirect(res,safeError('google_identity_invalid',flow.mode),{'set-cookie':clearStateCookie(req)})
+   const sub=clean(claims.sub,500),email=clean(claims.email,500).toLowerCase()
 
    if(flow.mode==='link'){
     const username=clean(flow.username,64)
@@ -105,6 +104,13 @@ export function installGoogleAuthGateway(server,{db,sessionSecret}){
     if(existing&&existing.username!==username)return redirect(res,safeError('google_account_already_linked'),{'set-cookie':clearStateCookie(req)})
     replaceIdentity(db,{sub,username,email})
     return redirect(res,'/dashboard?google=linked',{'set-cookie':clearStateCookie(req)})
+   }
+
+   if(flow.mode==='register'){
+    let identity=db.prepare("SELECT username FROM auth_identities WHERE provider='google' AND provider_sub=? AND email_verified=1").get(sub)
+    if(!identity?.username){const username=registrationUsername(sub);replaceIdentity(db,{sub,username,email});identity={username}}
+    const created=createServerSession(db,{username:identity.username,sessionSecret,req,amr:['google','oidc'],authTime:now()})
+    return redirect(res,'/register',{'set-cookie':[clearStateCookie(req),serverSessionCookie(req,created.token)]})
    }
 
    const identity=db.prepare("SELECT username FROM auth_identities WHERE provider='google' AND provider_sub=? AND email_verified=1").get(sub)
