@@ -31,8 +31,18 @@ test('reviewed business requires one-time activation before portal access',async
  const reread=await jf(`${base}/api/tenant/settings`,{headers:{cookie,'x-localbiz-business-id':bid}});assert.equal(reread.body.settings.invoice_prefix,'ACME-26');assert.equal(reread.body.settings.upi_id,'acme@upi')
 }))
 
-test('platform admin can request correction instead of activating business',async()=>withServer(async({base})=>{const cookie=await session(base)
+test('correction can be securely resubmitted with fresh encrypted values',async()=>withServer(async({base,db})=>{const cookie=await session(base)
  let o=await jf(`${base}/api/platform/businesses`,{method:'POST',headers:{cookie},body:JSON.stringify({...registration,name:'Correction Shop',legalName:'Correction Shop',email:'fix@shop.example'})});assert.equal(o.r.status,201);const bid=o.body.id
  o=await jf(`${base}/api/platform/onboarding/${bid}/correction`,{method:'POST',headers:{cookie},body:JSON.stringify({note:'Please provide a clearer verification reference'})});assert.equal(o.r.status,200);assert.equal(o.body.status,'CORRECTION_REQUIRED')
  const mine=await jf(`${base}/api/platform/businesses/mine`,{headers:{cookie}});assert.equal(mine.r.status,200);assert.equal(mine.body.applications[0].status,'CORRECTION_REQUIRED');assert.match(mine.body.applications[0].reviewNote,/clearer verification/)
+ const before=db.prepare('SELECT pan_cipher,bank_cipher FROM business_applications WHERE business_id=?').get(bid)
+ const corrected={...registration,name:'Correction Shop Updated',legalName:'Correction Shop Updated',email:'fix@shop.example',aadhaarVerificationRef:'new-verified-reference',bankAccount:'999999991234'}
+ o=await jf(`${base}/api/platform/onboarding/${bid}/resubmit`,{method:'PATCH',headers:{cookie},body:JSON.stringify(corrected)});assert.equal(o.r.status,200);assert.equal(o.body.status,'PENDING_REVIEW')
+ const after=db.prepare('SELECT status,review_note,pan_cipher,bank_cipher,aadhaar_verification_ref FROM business_applications WHERE business_id=?').get(bid);assert.equal(after.status,'PENDING_REVIEW');assert.equal(after.review_note,'');assert.equal(after.aadhaar_verification_ref,'new-verified-reference');assert.notEqual(after.pan_cipher,before.pan_cipher);assert.notEqual(after.bank_cipher,before.bank_cipher)
+ const business=db.prepare('SELECT name,status FROM businesses WHERE id=?').get(bid);assert.equal(business.name,'Correction Shop Updated');assert.equal(business.status,'PENDING')
+}))
+
+test('legacy direct approval route cannot bypass reviewed activation',async()=>withServer(async({base})=>{const cookie=await session(base)
+ const created=await jf(`${base}/api/platform/businesses`,{method:'POST',headers:{cookie},body:JSON.stringify({...registration,name:'Guard Shop',legalName:'Guard Shop',email:'guard@shop.example'})});assert.equal(created.r.status,201)
+ const bypass=await jf(`${base}/api/platform/businesses/${created.body.id}/approve`,{method:'POST',headers:{cookie},body:'{}'});assert.equal(bypass.r.status,410);assert.equal(bypass.body.error,'legacy_approval_disabled_use_review_activation_flow')
 }))
