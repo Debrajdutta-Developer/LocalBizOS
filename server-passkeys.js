@@ -5,7 +5,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server'
-import { parseCookies, verifySignedSession } from './server-security.js'
+import { createServerSession, parseCookies, validateServerSession } from './server-security.js'
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000
@@ -39,11 +39,6 @@ function getSessionToken(req) {
   const c = parseCookies(req.headers.cookie)
   return c['__Host-localbiz_session'] || c.localbiz_session || ''
 }
-function signSession(payload, secret) {
-  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
-  const sig = crypto.createHmac('sha256', secret).update(body).digest('base64url')
-  return `${body}.${sig}`
-}
 function sessionCookie(req, token) {
   return `${sessionCookieName(req)}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}${isHttps(req) ? '; Secure' : ''}`
 }
@@ -60,9 +55,8 @@ function requireOrigin(req, expectedOrigin) {
   const origin = clean(req.headers.origin, 500)
   return !origin || origin === expectedOrigin
 }
-function requireSession(req, sessionSecret) {
-  const token = getSessionToken(req)
-  return verifySignedSession(token, sessionSecret)
+function requireSession(req, db, sessionSecret) {
+  return validateServerSession(db, getSessionToken(req), sessionSecret)
 }
 function storeChallenge(db, { challenge, flow, username }) {
   const id = crypto.randomUUID()
@@ -118,14 +112,14 @@ export function installPasskeyGateway(server, { db, sessionSecret }) {
       if (!requireOrigin(req, cfg.origin)) return json(res, 403, { error: 'origin_mismatch' })
 
       if (p === '/api/auth/passkey/status' && req.method === 'GET') {
-        const session = requireSession(req, sessionSecret)
+        const session = requireSession(req, db, sessionSecret)
         const username = clean(session?.sub, 64)
         const count = username ? Number(db.prepare('SELECT COUNT(*) c FROM passkeys WHERE username=?').get(username).c) : 0
         return json(res, 200, { configured: true, authenticated: Boolean(session), username: username || null, registered: count })
       }
 
       if (p === '/api/auth/passkey/register/options' && req.method === 'POST') {
-        const session = requireSession(req, sessionSecret)
+        const session = requireSession(req, db, sessionSecret)
         const username = clean(session?.sub, 64)
         if (!username) return json(res, 401, { error: 'reauthentication_required' })
         const existing = db.prepare('SELECT credential_id,transports FROM passkeys WHERE username=?').all(username)
@@ -145,19 +139,13 @@ export function installPasskeyGateway(server, { db, sessionSecret }) {
       }
 
       if (p === '/api/auth/passkey/register/verify' && req.method === 'POST') {
-        const session = requireSession(req, sessionSecret)
+        const session = requireSession(req, db, sessionSecret)
         const username = clean(session?.sub, 64)
         if (!username) return json(res, 401, { error: 'reauthentication_required' })
         const x = await bodyJson(req)
         const challenge = takeChallenge(db, clean(x.challengeId, 80), 'register', username)
         if (!challenge) return json(res, 400, { error: 'challenge_invalid_or_expired' })
-        const verification = await verifyRegistrationResponse({
-          response: x.response,
-          expectedChallenge: challenge,
-          expectedOrigin: cfg.origin,
-          expectedRPID: cfg.rpID,
-          requireUserVerification: true,
-        })
+        const verification = await verifyRegistrationResponse({ response: x.response, expectedChallenge: challenge, expectedOrigin: cfg.origin, expectedRPID: cfg.rpID, requireUserVerification: true })
         if (!verification.verified || !verification.registrationInfo) return json(res, 400, { error: 'passkey_verification_failed' })
         const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo
         db.prepare(`INSERT INTO passkeys(credential_id,username,public_key,counter,transports,device_type,backed_up,created_at)
@@ -173,11 +161,7 @@ export function installPasskeyGateway(server, { db, sessionSecret }) {
         if (!username) return json(res, 400, { error: 'username_required' })
         const keys = db.prepare('SELECT credential_id,transports FROM passkeys WHERE username=?').all(username)
         if (!keys.length) return json(res, 404, { error: 'no_passkey_registered' })
-        const options = await generateAuthenticationOptions({
-          rpID: cfg.rpID,
-          allowCredentials: keys.map(r => ({ id: r.credential_id, transports: JSON.parse(r.transports || '[]') })),
-          userVerification: 'required',
-        })
+        const options = await generateAuthenticationOptions({ rpID: cfg.rpID, allowCredentials: keys.map(r => ({ id: r.credential_id, transports: JSON.parse(r.transports || '[]') })), userVerification: 'required' })
         const challengeId = storeChallenge(db, { challenge: options.challenge, flow: 'login', username })
         return json(res, 200, { options, challengeId })
       }
@@ -194,18 +178,13 @@ export function installPasskeyGateway(server, { db, sessionSecret }) {
           expectedChallenge: challenge,
           expectedOrigin: cfg.origin,
           expectedRPID: cfg.rpID,
-          credential: {
-            id: key.credential_id,
-            publicKey: new Uint8Array(key.public_key),
-            counter: Number(key.counter),
-            transports: JSON.parse(key.transports || '[]'),
-          },
+          credential: { id: key.credential_id, publicKey: new Uint8Array(key.public_key), counter: Number(key.counter), transports: JSON.parse(key.transports || '[]') },
           requireUserVerification: true,
         })
         if (!verification.verified) return json(res, 401, { error: 'passkey_verification_failed' })
         db.prepare('UPDATE passkeys SET counter=? WHERE credential_id=?').run(verification.authenticationInfo.newCounter, key.credential_id)
-        const token = signSession({ sub: username, amr: ['passkey', 'user_verification'], auth_time: now(), exp: now() + SESSION_TTL_MS }, sessionSecret)
-        return json(res, 200, { verified: true, user: username }, { 'set-cookie': sessionCookie(req, token) })
+        const created=createServerSession(db,{username,sessionSecret,req,amr:['passkey','user_verification'],authTime:now()})
+        return json(res, 200, { verified: true, user: username, sessionId: created.sid }, { 'set-cookie': sessionCookie(req, created.token) })
       }
 
       return json(res, 404, { error: 'not_found' })
