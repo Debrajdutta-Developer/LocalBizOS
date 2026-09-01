@@ -41,6 +41,7 @@ function init(db){db.exec(`
  `);db.prepare('DELETE FROM oauth_states WHERE expires_at<?').run(now())}
 function saveState(db,{state,nonce,mode,username}){db.prepare('INSERT INTO oauth_states(state,nonce,mode,username,expires_at,created_at) VALUES(?,?,?,?,?,?)').run(state,nonce,mode,username||'',now()+STATE_TTL_MS,now())}
 function takeState(db,state){const row=db.prepare('SELECT state,nonce,mode,username,expires_at expiresAt FROM oauth_states WHERE state=?').get(state);db.prepare('DELETE FROM oauth_states WHERE state=?').run(state);if(!row||Number(row.expiresAt)<now())return null;return row}
+function replaceIdentity(db,{sub,username,email}){db.exec('BEGIN IMMEDIATE');try{db.prepare("DELETE FROM auth_identities WHERE provider='google' AND username=?").run(username);db.prepare("INSERT INTO auth_identities(provider,provider_sub,username,email,email_verified,linked_at) VALUES('google',?,?,?,?,?)").run(sub,username,email,1,new Date().toISOString());db.exec('COMMIT')}catch(error){try{db.exec('ROLLBACK')}catch{}throw error}}
 function safeError(code){return `/admin?authError=${encodeURIComponent(code)}`}
 
 export function installGoogleAuthGateway(server,{db,sessionSecret}){
@@ -102,8 +103,7 @@ export function installGoogleAuthGateway(server,{db,sessionSecret}){
     if(!username)return redirect(res,safeError('google_link_invalid'),{'set-cookie':clearStateCookie(req)})
     const existing=db.prepare("SELECT username FROM auth_identities WHERE provider='google' AND provider_sub=?").get(sub)
     if(existing&&existing.username!==username)return redirect(res,safeError('google_account_already_linked'),{'set-cookie':clearStateCookie(req)})
-    const tx=db.transaction(()=>{db.prepare("DELETE FROM auth_identities WHERE provider='google' AND username=?").run(username);db.prepare("INSERT INTO auth_identities(provider,provider_sub,username,email,email_verified,linked_at) VALUES('google',?,?,?,?,?)").run(sub,username,email,1,new Date().toISOString())})
-    tx()
+    replaceIdentity(db,{sub,username,email})
     return redirect(res,'/dashboard?google=linked',{'set-cookie':clearStateCookie(req)})
    }
 
