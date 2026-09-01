@@ -14,6 +14,13 @@ export function installPlatformControlGateway(server,{db,sessionSecret}){
   const p=new URL(req.url,'http://localhost').pathname
   const session=validateServerSession(db,sessionToken(req),sessionSecret),username=clean(session?.sub,64)
 
+  if(p==='/api/platform/businesses/managed'&&req.method==='GET'){
+   if(!username)return json(res,401,{error:'authentication_required'})
+   if(!platformAdmin(username))return json(res,403,{error:'platform_admin_required'})
+   const businesses=db.prepare("SELECT b.id businessId,b.name,b.slug,b.status,b.approved_at approvedAt,a.owner_name ownerName,a.email FROM businesses b LEFT JOIN business_applications a ON a.business_id=b.id WHERE b.status IN ('ACTIVE','SUSPENDED') ORDER BY COALESCE(b.approved_at,b.created_at) DESC").all()
+   return json(res,200,{businesses})
+  }
+
   if(username&&platformAdmin(username)&&req.method==='POST'&&(p==='/api/platform/businesses'||p==='/api/platform/businesses/verified'))return json(res,403,{error:'platform_admin_cannot_create_businesses'})
 
   const state=p.match(/^\/api\/platform\/businesses\/([^/]+)\/(suspend|resume)$/)
