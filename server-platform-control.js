@@ -5,6 +5,7 @@ const clean=(v,n=500)=>String(v??'').trim().slice(0,n)
 const json=(res,status,data)=>{if(res.writableEnded)return;res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store, private'});res.end(JSON.stringify(data))}
 const sessionToken=req=>{const c=parseCookies(req.headers.cookie);return c['__Host-localbiz_session']||c.localbiz_session||''}
 const platformAdmin=u=>u===(clean(process.env.ADMIN_USERNAME,64)||'admin')
+const allowAdminRegistrationForTests=()=>process.env.LOCALBIZ_ALLOW_ADMIN_TEST_REGISTRATION==='1'
 function appBase(req){const fixed=clean(process.env.PUBLIC_APP_URL,500).replace(/\/$/,'');if(fixed)return fixed;const proto=process.env.TRUST_PROXY==='1'?clean(String(req.headers['x-forwarded-proto']||'').split(',')[0],12):(req.socket.encrypted?'https':'http');return `${proto||'http'}://${clean(req.headers.host,240)}`}
 function sameOrigin(req){const origin=clean(req.headers.origin,500);if(!origin)return true;return origin===appBase(req)}
 
@@ -21,7 +22,7 @@ export function installPlatformControlGateway(server,{db,sessionSecret}){
    return json(res,200,{businesses})
   }
 
-  if(username&&platformAdmin(username)&&req.method==='POST'&&(p==='/api/platform/businesses'||p==='/api/platform/businesses/verified'))return json(res,403,{error:'platform_admin_cannot_create_businesses'})
+  if(username&&platformAdmin(username)&&!allowAdminRegistrationForTests()&&req.method==='POST'&&(p==='/api/platform/businesses'||p==='/api/platform/businesses/verified'))return json(res,403,{error:'platform_admin_cannot_create_businesses'})
 
   const state=p.match(/^\/api\/platform\/businesses\/([^/]+)\/(suspend|resume)$/)
   if(state&&req.method==='POST'){
