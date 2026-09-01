@@ -1,70 +1,74 @@
-'use client'
-
-import { FormEvent, useState } from 'react'
-import { ArrowLeft, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
+import { FormEvent, useEffect, useState } from 'react'
+import { startAuthentication } from '@simplewebauthn/browser'
+import { Fingerprint, KeyRound, Loader2, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
-export function LoginPage() {
-  const navigate = useNavigate()
-  const [showPassword, setShowPassword] = useState(false)
-  const [username, setUsername] = useState('admin')
-  const [password, setPassword] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+async function api(path:string,options:RequestInit={}){
+  const r=await fetch(path,{credentials:'same-origin',cache:'no-store',...options,headers:{'content-type':'application/json',...(options.headers||{})}})
+  const d=await r.json().catch(()=>({}))
+  if(!r.ok)throw new Error(d.error||'Request failed')
+  return d
+}
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    setLoading(true)
-    setError('')
-    try {
-      const response = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ username, password }),
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error === 'invalid_credentials' ? 'Incorrect username or password.' : 'Could not sign in.')
-      sessionStorage.setItem('localbiz-admin-token-v3', data.token)
-      navigate('/dashboard')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not sign in.')
-    } finally {
-      setLoading(false)
-    }
+export async function hasSecureSession():Promise<boolean>{
+  try{
+    const r=await fetch('/api/admin/security/status',{credentials:'same-origin',cache:'no-store'})
+    if(!r.ok)return false
+    const d=await r.json()
+    return Boolean(d.authenticated)
+  }catch{return false}
+}
+
+export function LoginPage(){
+  const navigate=useNavigate()
+  const[username,setUsername]=useState('admin')
+  const[password,setPassword]=useState('')
+  const[busy,setBusy]=useState(false)
+  const[passkeyBusy,setPasskeyBusy]=useState(false)
+  const[checking,setChecking]=useState(true)
+  const[error,setError]=useState('')
+
+  useEffect(()=>{void hasSecureSession().then((ok:boolean)=>{if(ok)navigate('/dashboard',{replace:true});else setChecking(false)})},[navigate])
+
+  async function passwordLogin(e:FormEvent){
+    e.preventDefault();if(busy)return;setBusy(true);setError('')
+    try{
+      const d=await api('/api/admin/login',{method:'POST',body:JSON.stringify({username,password})})
+      if(!d.token)throw new Error('Invalid login response')
+      await api('/api/admin/security/session',{method:'POST',headers:{authorization:`Bearer ${d.token}`}})
+      sessionStorage.removeItem('localbiz-admin-token-v3')
+      navigate('/dashboard',{replace:true})
+    }catch(e){setError(e instanceof Error?e.message:'Login failed')}finally{setBusy(false)}
   }
 
-  return (
-    <div className="min-h-screen w-full bg-slate-950 lg:grid lg:grid-cols-2">
-      <section className="relative hidden min-h-screen overflow-hidden lg:block">
-        <button onClick={() => navigate('/')} className="absolute left-7 top-7 z-20 grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-black/20 text-white backdrop-blur-xl transition hover:bg-white/15" aria-label="Back home">
-          <ArrowLeft className="h-5 w-5" />
-        </button>
-        <img src="https://i.ibb.co/dJxBbFks/brandasset.png" alt="LocalBizOS visual" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/10 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-10 text-white">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium backdrop-blur-xl"><ShieldCheck className="h-4 w-4" /> Secure business workspace</div>
-          <h2 className="max-w-xl text-4xl font-semibold tracking-tight">Run leads, bookings and customer follow-ups from one calm workspace.</h2>
-        </div>
-      </section>
+  async function passkeyLogin(){
+    if(passkeyBusy)return;setPasskeyBusy(true);setError('')
+    try{
+      if(!username.trim())throw new Error('Enter your username first')
+      const begin=await api('/api/auth/passkey/login/options',{method:'POST',body:JSON.stringify({username})})
+      const response=await startAuthentication({optionsJSON:begin.options})
+      const done=await api('/api/auth/passkey/login/verify',{method:'POST',body:JSON.stringify({username,challengeId:begin.challengeId,response})})
+      if(!done.verified)throw new Error('Passkey verification failed')
+      sessionStorage.removeItem('localbiz-admin-token-v3')
+      navigate('/dashboard',{replace:true})
+    }catch(e){setError(e instanceof Error?e.message:'Passkey login failed')}finally{setPasskeyBusy(false)}
+  }
 
-      <section className="flex min-h-screen items-center justify-center bg-white px-6 py-12">
-        <div className="w-full max-w-md">
-          <button onClick={() => navigate('/')} className="mb-10 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-slate-900 lg:hidden"><ArrowLeft className="h-4 w-4" /> Back</button>
-          <div className="mb-9">
-            <div className="mb-6 inline-flex h-11 items-center rounded-xl bg-slate-950 px-3.5 text-sm font-bold tracking-tight text-white">LocalBiz<span className="text-blue-400">OS</span></div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-950">Welcome back</h1>
-            <p className="mt-2 text-slate-500">Sign in to your secure business dashboard.</p>
-          </div>
+  if(checking)return <div className="grid min-h-screen place-items-center bg-[#050608] text-white"><Loader2 className="h-6 w-6 animate-spin text-amber-300"/></div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">Username</span><input value={username} onChange={(e) => setUsername(e.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="admin" autoComplete="username" required /></label>
-            <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">Password</span><div className="relative"><input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 pr-12 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10" placeholder="Password" autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Toggle password visibility">{showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}</button></div></label>
-            {error && <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-            <button disabled={loading} className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-950 font-medium text-white shadow-lg shadow-slate-950/10 transition hover:bg-slate-800 disabled:opacity-60">{loading && <Loader2 className="h-4 w-4 animate-spin" />}{loading ? 'Signing in…' : 'Sign in'}</button>
-          </form>
-          <p className="mt-7 text-center text-xs leading-5 text-slate-400">Protected admin access. Credentials are verified by the LocalBizOS server.</p>
-        </div>
-      </section>
-    </div>
-  )
+  return <main className="grid min-h-screen place-items-center bg-[#050608] px-4 text-white">
+    <section className="w-full max-w-md rounded-[30px] border border-white/10 bg-white/[.04] p-7 shadow-2xl backdrop-blur-xl">
+      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-amber-300/10 text-amber-300"><LockKeyhole className="h-5 w-5"/></div>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight">Secure sign in</h1>
+      <p className="mt-2 text-sm text-slate-400">HttpOnly sessions, passkeys and step-up protection.</p>
+      <form onSubmit={passwordLogin} className="mt-7 space-y-4">
+        <input aria-label="Username" autoComplete="username webauthn" value={username} onChange={e=>setUsername(e.target.value)} className="w-full rounded-2xl border border-white/10 bg-white/[.05] px-4 py-3 outline-none" placeholder="Username"/>
+        <input aria-label="Password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} className="w-full rounded-2xl border border-white/10 bg-white/[.05] px-4 py-3 outline-none" placeholder="Password"/>
+        {error&&<div className="rounded-2xl border border-red-400/20 bg-red-400/10 p-3 text-sm text-red-200">{error}</div>}
+        <button disabled={busy||!username||!password} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-amber-300 px-4 py-3 font-bold text-black disabled:opacity-50">{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<KeyRound className="h-4 w-4"/>}{busy?'Securing session…':'Sign in securely'}</button>
+      </form>
+      <button type="button" disabled={passkeyBusy||!username} onClick={()=>void passkeyLogin()} className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[.05] px-4 py-3 text-sm font-semibold disabled:opacity-40">{passkeyBusy?<Loader2 className="h-4 w-4 animate-spin"/>:<Fingerprint className="h-4 w-4 text-emerald-300"/>}{passkeyBusy?'Checking device…':'Sign in with passkey'}</button>
+      <div className="mt-5 flex items-center gap-2 text-xs text-slate-500"><ShieldCheck className="h-4 w-4"/>Biometric data stays on your device.</div>
+    </section>
+  </main>
 }
