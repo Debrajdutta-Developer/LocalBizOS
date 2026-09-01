@@ -8,7 +8,7 @@ export function installTenantFetchContext(){
  window.fetch=async(input:RequestInfo|URL,init:RequestInit={})=>{
   const url=typeof input==='string'?new URL(input,location.origin):input instanceof URL?input:new URL(input.url,location.origin)
   if(url.origin!==location.origin||!url.pathname.startsWith('/api/admin/'))return native(input,init)
-  const exempt=url.pathname.startsWith('/api/admin/security/')||url.pathname==='/api/admin/login'||url.pathname.startsWith('/api/admin/sensitive/')
+  const exempt=url.pathname.startsWith('/api/admin/security/')||url.pathname==='/api/admin/login'
   const businessId=getActiveBusinessId()
   if(exempt||!businessId)return native(input,init)
   const headers=new Headers(init.headers||(input instanceof Request?input.headers:undefined))
