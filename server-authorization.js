@@ -1,5 +1,5 @@
 import crypto from 'node:crypto'
-import { parseCookies, verifySignedSession } from './server-security.js'
+import { parseCookies, validateServerSession } from './server-security.js'
 
 const clean=(v,n=160)=>String(v??'').trim().slice(0,n)
 const json=(res,status,data)=>{if(res.writableEnded)return;res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store, private'});res.end(JSON.stringify(data))}
@@ -19,6 +19,8 @@ export function hasPermission(role,permission){const set=rolePermissions[role]||
 export function recentStrongAuth(payload){return Array.isArray(payload?.amr)&&payload.amr.includes('passkey')&&Number(payload.auth_time||0)>Date.now()-5*60*1000}
 function needsStrongAuth(path,method){
  if(path==='/api/admin/security/roles'&&method==='POST')return true
+ if(/^\/api\/admin\/security\/sessions\/[^/]+$/.test(path)&&method==='DELETE')return true
+ if(path==='/api/admin/security/rotate'&&method==='POST')return true
  if(REPORT_EXPORT.test(path))return true
  if(path===SENSITIVE_ROOT&&method==='POST')return true
  if(/^\/api\/admin\/sensitive\/[^/]+\/reveal$/.test(path))return true
@@ -40,7 +42,7 @@ export function installAuthorizationGateway(server,{db,sessionSecret}){
  server.on('request',async(req,res)=>{try{
    const p=new URL(req.url,'http://localhost').pathname
    if(!p.startsWith('/api/admin/'))return original.call(server,req,res)
-   const payload=verifySignedSession(tokenOf(req),sessionSecret)
+   const payload=validateServerSession(db,tokenOf(req),sessionSecret)
    if(!payload)return original.call(server,req,res)
    const user=clean(payload.sub,64),role=roleFor(db,user),method=req.method||'GET'
    req.headers['x-localbiz-auth-user']=user
