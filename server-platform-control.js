@@ -14,9 +14,7 @@ export function installPlatformControlGateway(server,{db,sessionSecret}){
   const p=new URL(req.url,'http://localhost').pathname
   const session=validateServerSession(db,sessionToken(req),sessionSecret),username=clean(session?.sub,64)
 
-  if(username&&platformAdmin(username)&&req.method==='POST'&&(p==='/api/platform/businesses'||p==='/api/platform/businesses/verified')){
-   return json(res,403,{error:'platform_admin_cannot_create_businesses'})
-  }
+  if(username&&platformAdmin(username)&&req.method==='POST'&&(p==='/api/platform/businesses'||p==='/api/platform/businesses/verified'))return json(res,403,{error:'platform_admin_cannot_create_businesses'})
 
   const state=p.match(/^\/api\/platform\/businesses\/([^/]+)\/(suspend|resume)$/)
   if(state&&req.method==='POST'){
@@ -43,13 +41,18 @@ export function installPlatformControlGateway(server,{db,sessionSecret}){
    if(b&&['ACTIVE','SUSPENDED'].includes(b.status))return json(res,403,{error:'approved_business_is_immutable_use_suspend_resume'})
   }
 
-  const approve=p.match(/^\/api\/platform\/onboarding\/([^/]+)\/approve$/)
-  if(approve&&req.method==='POST'){
+  const review=p.match(/^\/api\/platform\/onboarding\/([^/]+)\/(approve|correction|reject)$/)
+  if(review&&req.method==='POST'){
+   if(username&&platformAdmin(username)){
+    const app=db.prepare('SELECT status FROM business_applications WHERE business_id=?').get(decodeURIComponent(review[1]))
+    if(app&&app.status==='ACTIVE')return json(res,403,{error:'approved_business_review_is_locked_use_suspend'})
+   }
+   if(review[2]!=='approve')return original.call(server,req,res)
    if(!username||!platformAdmin(username))return original.call(server,req,res)
    let statusCode=200,headers={}
    const writeHead=res.writeHead.bind(res),end=res.end.bind(res)
    res.writeHead=(code,h)=>{statusCode=code;if(h&&typeof h==='object')headers={...headers,...h};return res}
-   res.end=(chunk)=>{const raw=chunk?Buffer.isBuffer(chunk)?chunk.toString('utf8'):String(chunk):'';void (async()=>{let out=raw;try{const data=JSON.parse(raw||'{}');if(statusCode>=200&&statusCode<300&&data.activationPath){const bid=decodeURIComponent(approve[1]);const app=db.prepare('SELECT owner_username,owner_name,email,legal_name FROM business_applications WHERE business_id=?').get(bid);if(app){const activationUrl=`${appBase(req)}${data.activationPath}`;const delivery=await sendOwnerActivationEmail({to:app.email,ownerName:app.owner_name,businessName:app.legal_name,username:app.owner_username,activationUrl});out=JSON.stringify({...data,emailDelivery:delivery.sent?'SENT':'FAILED',emailError:delivery.sent?undefined:delivery.error})}}}catch(e){console.error('Owner activation email hook failed',e)}writeHead(statusCode,headers);end(out)})();return res}
+   res.end=(chunk)=>{const raw=chunk?Buffer.isBuffer(chunk)?chunk.toString('utf8'):String(chunk):'';void (async()=>{let out=raw;try{const data=JSON.parse(raw||'{}');if(statusCode>=200&&statusCode<300&&data.activationPath){const bid=decodeURIComponent(review[1]);const app=db.prepare('SELECT owner_username,owner_name,email,legal_name FROM business_applications WHERE business_id=?').get(bid);if(app){const activationUrl=`${appBase(req)}${data.activationPath}`;const delivery=await sendOwnerActivationEmail({to:app.email,ownerName:app.owner_name,businessName:app.legal_name,username:app.owner_username,activationUrl});out=JSON.stringify({...data,emailDelivery:delivery.sent?'SENT':'FAILED',emailError:delivery.sent?undefined:delivery.error})}}}catch(e){console.error('Owner activation email hook failed',e)}writeHead(statusCode,headers);end(out)})();return res}
    return original.call(server,req,res)
   }
 
