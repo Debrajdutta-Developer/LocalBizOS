@@ -6,6 +6,7 @@ const ADMIN_PASSWORD='onboarding-test-password-123'
 const SESSION_SECRET='0123456789abcdef0123456789abcdef0123456789abcdef'
 process.env.DATA_ENCRYPTION_KEY=Buffer.alloc(32,7).toString('base64')
 process.env.ADMIN_USERNAME='admin'
+process.env.LOCALBIZ_ALLOW_ADMIN_TEST_REGISTRATION='1'
 
 async function jf(url,options={}){const r=await fetch(url,{...options,headers:{'content-type':'application/json',...(options.headers||{})},redirect:'manual'});const text=await r.text();let body;try{body=JSON.parse(text)}catch{body=text}return{r,body}}
 async function session(base){let o=await jf(`${base}/api/admin/login`,{method:'POST',body:JSON.stringify({username:'admin',password:ADMIN_PASSWORD})});assert.equal(o.r.status,200);o=await jf(`${base}/api/admin/security/session`,{method:'POST',headers:{authorization:`Bearer ${o.body.token}`},body:'{}'});assert.equal(o.r.status,200);return String(o.r.headers.get('set-cookie')).split(';')[0]}
