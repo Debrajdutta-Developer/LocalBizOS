@@ -16,7 +16,8 @@ try{
   for(const file of files){
     const done=await client.query('SELECT 1 FROM localbiz_schema_migrations WHERE filename=$1',[file])
     if(done.rowCount){console.log(`skip ${file}`);continue}
-    const sql=await fs.readFile(path.join(dir,file),'utf8')
+    let sql=await fs.readFile(path.join(dir,file),'utf8')
+    sql=sql.replace(/^\s*BEGIN\s*;?/i,'').replace(/COMMIT\s*;?\s*$/i,'')
     console.log(`apply ${file}`)
     await client.query('BEGIN')
     try{await client.query(sql);await client.query('INSERT INTO localbiz_schema_migrations(filename) VALUES($1)',[file]);await client.query('COMMIT')}
