@@ -10,6 +10,7 @@ import { installBusinessOnboardingGateway } from './server-onboarding.js'
 import { installOnboardingResubmitGateway } from './server-onboarding-resubmit.js'
 import { installOnboardingGuard } from './server-onboarding-guard.js'
 import { installVerificationEvidenceGateway } from './server-verification-evidence.js'
+import { installVerifiedRegistrationGateway } from './server-verified-registration.js'
 import { installTenantDataGateway } from './server-tenant-data.js'
 import { installStorefrontGateway } from './server-storefront.js'
 import { installStoreOpsGateway } from './server-store-ops.js'
@@ -24,6 +25,7 @@ export function createLocalBizServer(options={}){
  installOnboardingResubmitGateway(base.server,{db:base.db,sessionSecret})
  installOnboardingGuard(base.server)
  installVerificationEvidenceGateway(base.server,{db:base.db,sessionSecret})
+ installVerifiedRegistrationGateway(base.server,{db:base.db,sessionSecret})
  installTenantDataGateway(base.server,{db:base.db,sessionSecret})
  installStorefrontGateway(base.server,{db:base.db,sessionSecret})
  installStoreOpsGateway(base.server,{db:base.db,sessionSecret})
