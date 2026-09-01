@@ -6,6 +6,7 @@ import { installSecurityGateway } from './server-security.js'
 import { installPasskeyGateway } from './server-passkeys.js'
 import { installAuthorizationGateway } from './server-authorization.js'
 import { installTenancyGateway } from './server-tenancy.js'
+import { installTenantDataGateway } from './server-tenant-data.js'
 
 export function createLocalBizServer(options={}){
  const base=createAIServer(options)
@@ -13,6 +14,7 @@ export function createLocalBizServer(options={}){
  installSensitiveVaultGateway(base.server,{db:base.db})
  installGoogleAuthGateway(base.server,{db:base.db,sessionSecret})
  installTenancyGateway(base.server,{db:base.db,sessionSecret})
+ installTenantDataGateway(base.server,{db:base.db,sessionSecret})
  installSecurityGateway(base.server,{db:base.db,sessionSecret})
  installPasskeyGateway(base.server,{db:base.db,sessionSecret})
  installAuthorizationGateway(base.server,{db:base.db,sessionSecret})
@@ -21,5 +23,5 @@ export function createLocalBizServer(options={}){
 
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const{server}=createLocalBizServer(),port=Number(process.env.PORT||4242)
- server.listen(port,'0.0.0.0',()=>console.log(`LocalBizOS multi-tenant hardened SaaS running on http://0.0.0.0:${port}`))
+ server.listen(port,'0.0.0.0',()=>console.log(`LocalBizOS tenant-isolated hardened SaaS running on http://0.0.0.0:${port}`))
 }
