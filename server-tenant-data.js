@@ -12,7 +12,7 @@ async function body(req,max=1024*1024){let n=0,a=[];for await(const c of req){n+
 function ensureColumn(db,table,column,definition){const cols=db.prepare(`PRAGMA table_info(${table})`).all().map(r=>r.name);if(!cols.includes(column))db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`)}
 const TABLES=['customers','suppliers','products','invoices','invoice_items','purchases','purchase_items','expenses','payments','documents','document_items','adjustments','sales_returns','purchase_returns','inbox','leads','bookings','sms_contacts','sms_messages','sensitive_vault']
 function migrate(db){for(const t of TABLES){try{ensureColumn(db,t,'business_id','TEXT')}catch{}}for(const t of TABLES){try{db.exec(`CREATE INDEX IF NOT EXISTS idx_${t}_business ON ${t}(business_id)`)}catch{}}}
-const PROTECTED_PREFIXES=['/api/admin/customers','/api/admin/suppliers','/api/admin/products','/api/admin/invoices','/api/admin/purchases','/api/admin/expenses','/api/admin/payments','/api/admin/documents','/api/admin/adjustments','/api/admin/sales-returns','/api/admin/purchase-returns','/api/admin/inbox','/api/admin/reports','/api/admin/assistant','/api/admin/qr','/api/admin/sms']
+const PROTECTED_PREFIXES=['/api/admin/customers','/api/admin/suppliers','/api/admin/products','/api/admin/invoices','/api/admin/purchases','/api/admin/expenses','/api/admin/payments','/api/admin/documents','/api/admin/adjustments','/api/admin/sales-returns','/api/admin/purchase-returns','/api/admin/inbox','/api/admin/reports','/api/admin/assistant','/api/admin/ai','/api/admin/qr','/api/admin/sms']
 function protectedPath(p){return PROTECTED_PREFIXES.some(x=>p===x||p.startsWith(x+'/'))}
 function requirement(path,method){if(path.startsWith('/api/admin/products'))return method==='GET'?'inventory:read':'inventory:write';if(path.startsWith('/api/admin/suppliers'))return method==='GET'?'suppliers:read':'suppliers:write';if(path.startsWith('/api/admin/customers'))return method==='GET'?'customers:read':'customers:write';if(path.startsWith('/api/admin/invoices'))return method==='GET'?'billing:read':'billing:write';if(path.startsWith('/api/admin/payments'))return method==='GET'?'payments:read':'payments:write';if(path.startsWith('/api/admin/reports'))return 'reports:read';return 'dashboard:read'}
 function tax(base,rate,seller,place){const t=base*rate/100,intra=clean(seller,80).toLowerCase()===clean(place,80).toLowerCase();return intra?{cgst:t/2,sgst:t/2,igst:0}:{cgst:0,sgst:0,igst:t}}
@@ -23,6 +23,7 @@ export function installTenantDataGateway(server,{db,sessionSecret}){
  const original=server.listeners('request')[0];if(!original)throw new Error('Tenant data gateway requires request handler');server.removeAllListeners('request')
  server.on('request',async(req,res)=>{try{
   const p=new URL(req.url,'http://localhost').pathname,method=req.method||'GET'
+  if(p.startsWith('/api/sms/'))return json(res,503,{error:'tenant_sms_routing_required'})
   if(!protectedPath(p))return original.call(server,req,res)
   const payload=validateServerSession(db,sessionToken(req),sessionSecret),username=clean(payload?.sub,64)
   if(!username)return json(res,401,{error:'authentication_required'})
@@ -58,8 +59,6 @@ export function installTenantDataGateway(server,{db,sessionSecret}){
   const invoiceDetail=p.match(/^\/api\/admin\/invoices\/([^/]+)$/)
   if(invoiceDetail&&method==='GET'){const row=db.prepare('SELECT * FROM invoices WHERE id=? AND business_id=?').get(invoiceDetail[1],businessId);if(!row)return json(res,404,{error:'invoice_not_found'});return json(res,200,row)}
 
-  // Secure default: any legacy business route not yet explicitly migrated is blocked.
-  // Never fall through to an unscoped global query.
   return json(res,403,{error:'tenant_route_not_migrated',path:p})
  }catch(e){console.error('Tenant data error',e);return json(res,e.status||500,{error:e.status?e.message:'tenant_data_error'})}})
  return server
