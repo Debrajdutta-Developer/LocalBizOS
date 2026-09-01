@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "start": "node server-entry.js",
-    "test": "node --test tests/*.test.mjs",
+    "test": "NODE_ENV=test node --test tests/*.test.mjs",
     "db:pg:migrate": "node scripts/postgres-migrate.mjs",
     "db:pg:verify": "node scripts/postgres-verify-rls.mjs"
   },
