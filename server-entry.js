@@ -4,6 +4,7 @@ import { installSensitiveVaultGateway } from './server-sensitive-vault.js'
 import { installGoogleAuthGateway } from './server-google-auth.js'
 import { installSecurityGateway } from './server-security.js'
 import { installPasskeyGateway } from './server-passkeys.js'
+import { installPasskeyPolicyGateway } from './server-passkey-policy.js'
 import { installAuthorizationGateway } from './server-authorization.js'
 import { installTenancyGateway } from './server-tenancy.js'
 import { installBusinessOnboardingGateway } from './server-onboarding.js'
@@ -33,6 +34,7 @@ export function createLocalBizServer(options={}){
  installSecurityGateway(base.server,{db:base.db,sessionSecret})
  installPasskeyGateway(base.server,{db:base.db,sessionSecret})
  installAuthorizationGateway(base.server,{db:base.db,sessionSecret})
+ installPasskeyPolicyGateway(base.server,{db:base.db,sessionSecret})
  installPlatformControlGateway(base.server,{db:base.db,sessionSecret})
  return base
 }
