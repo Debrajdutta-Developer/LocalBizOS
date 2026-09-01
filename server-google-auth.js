@@ -102,7 +102,8 @@ export function installGoogleAuthGateway(server,{db,sessionSecret}){
     if(!username)return redirect(res,safeError('google_link_invalid'),{'set-cookie':clearStateCookie(req)})
     const existing=db.prepare("SELECT username FROM auth_identities WHERE provider='google' AND provider_sub=?").get(sub)
     if(existing&&existing.username!==username)return redirect(res,safeError('google_account_already_linked'),{'set-cookie':clearStateCookie(req)})
-    db.prepare("INSERT INTO auth_identities(provider,provider_sub,username,email,email_verified,linked_at) VALUES('google',?,?,?,?,?) ON CONFLICT(provider,username) DO UPDATE SET provider_sub=excluded.provider_sub,email=excluded.email,email_verified=excluded.email_verified,linked_at=excluded.linked_at").run(sub,username,email,1,new Date().toISOString())
+    const tx=db.transaction(()=>{db.prepare("DELETE FROM auth_identities WHERE provider='google' AND username=?").run(username);db.prepare("INSERT INTO auth_identities(provider,provider_sub,username,email,email_verified,linked_at) VALUES('google',?,?,?,?,?)").run(sub,username,email,1,new Date().toISOString())})
+    tx()
     return redirect(res,'/dashboard?google=linked',{'set-cookie':clearStateCookie(req)})
    }
 
