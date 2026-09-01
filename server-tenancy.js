@@ -11,11 +11,12 @@ const json=(res,status,data)=>{if(res.writableEnded)return;res.writeHead(status,
 const sessionToken=req=>{const c=parseCookies(req.headers.cookie);return c['__Host-localbiz_session']||c.localbiz_session||''}
 async function body(req,max=65536){let n=0,a=[];for await(const c of req){n+=c.length;if(n>max)throw Object.assign(new Error('body_too_large'),{status:413});a.push(c)}try{return JSON.parse(Buffer.concat(a).toString()||'{}')}catch{throw Object.assign(new Error('invalid_json'),{status:400})}}
 
-export const TENANT_ROLES=new Set(['BUSINESS_OWNER','ADMIN','ACCOUNTANT','CASHIER','AUDITOR','STOCK_MANAGER'])
+export const TENANT_ROLES=new Set(['BUSINESS_OWNER','ADMIN','ACCOUNTANT','SALES_MANAGER','CASHIER','AUDITOR','STOCK_MANAGER'])
 export const TENANT_PERMISSIONS={
  BUSINESS_OWNER:['*'],
  ADMIN:['dashboard:read','billing:read','billing:write','inventory:read','inventory:write','customers:read','customers:write','suppliers:read','suppliers:write','payments:read','payments:write','reports:read','employees:read'],
  ACCOUNTANT:['dashboard:read','billing:read','customers:read','suppliers:read','payments:read','payments:write','reports:read','reports:export'],
+ SALES_MANAGER:['dashboard:read','billing:read','billing:write','customers:read','customers:write','payments:read','reports:read'],
  CASHIER:['dashboard:read','billing:read','billing:write','customers:read','payments:read','payments:write'],
  AUDITOR:['dashboard:read','billing:read','inventory:read','customers:read','suppliers:read','payments:read','reports:read'],
  STOCK_MANAGER:['dashboard:read','inventory:read','inventory:write','suppliers:read'],
