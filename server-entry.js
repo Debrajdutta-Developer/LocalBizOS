@@ -11,6 +11,7 @@ import { installOnboardingResubmitGateway } from './server-onboarding-resubmit.j
 import { installOnboardingGuard } from './server-onboarding-guard.js'
 import { installVerificationEvidenceGateway } from './server-verification-evidence.js'
 import { installVerifiedRegistrationGateway } from './server-verified-registration.js'
+import { installPlatformControlGateway } from './server-platform-control.js'
 import { installTenantDataGateway } from './server-tenant-data.js'
 import { installStorefrontGateway } from './server-storefront.js'
 import { installStoreOpsGateway } from './server-store-ops.js'
@@ -32,6 +33,7 @@ export function createLocalBizServer(options={}){
  installSecurityGateway(base.server,{db:base.db,sessionSecret})
  installPasskeyGateway(base.server,{db:base.db,sessionSecret})
  installAuthorizationGateway(base.server,{db:base.db,sessionSecret})
+ installPlatformControlGateway(base.server,{db:base.db,sessionSecret})
  return base
 }
 
