@@ -7,6 +7,7 @@ import { installPasskeyGateway } from './server-passkeys.js'
 import { installAuthorizationGateway } from './server-authorization.js'
 import { installTenancyGateway } from './server-tenancy.js'
 import { installBusinessOnboardingGateway } from './server-onboarding.js'
+import { installOnboardingResubmitGateway } from './server-onboarding-resubmit.js'
 import { installOnboardingGuard } from './server-onboarding-guard.js'
 import { installTenantDataGateway } from './server-tenant-data.js'
 import { installStorefrontGateway } from './server-storefront.js'
@@ -19,6 +20,7 @@ export function createLocalBizServer(options={}){
  installGoogleAuthGateway(base.server,{db:base.db,sessionSecret})
  installTenancyGateway(base.server,{db:base.db,sessionSecret})
  installBusinessOnboardingGateway(base.server,{db:base.db,sessionSecret})
+ installOnboardingResubmitGateway(base.server,{db:base.db,sessionSecret})
  installOnboardingGuard(base.server)
  installTenantDataGateway(base.server,{db:base.db,sessionSecret})
  installStorefrontGateway(base.server,{db:base.db,sessionSecret})
